@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Dataset, training outputs, and exported weights stay local.
+data/
+runs/
+reports/
+*.pt
+*.onnx
+*.engine
