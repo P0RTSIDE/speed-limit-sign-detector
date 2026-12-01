@@ -14,7 +14,7 @@ def train_model(
     epochs: int,
     imgsz: int,
     batch: int,
-    project: Path,
+    project: str,
     name: str,
     patience: int,
     workers: int,
@@ -29,7 +29,6 @@ def train_model(
         epochs=epochs,
         imgsz=imgsz,
         batch=batch,
-        project=str(project),
         name=name,
         patience=patience,
         workers=workers,
@@ -38,6 +37,9 @@ def train_model(
         pretrained=True,
         plots=True,
     )
+    # Ultralytics already saves under runs/<task>. Passing runs/detect nests that folder twice.
+    if project:
+        kwargs["project"] = project
     if device:
         kwargs["device"] = device
     yolo.train(**kwargs)
