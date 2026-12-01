@@ -15,7 +15,7 @@ def test_help_lists_the_commands():
         capture_output=True,
         text=True,
     )
-    for name in ("convert", "train", "evaluate", "compare", "predict"):
+    for name in ("convert", "starter", "train", "evaluate", "compare", "predict"):
         assert name in completed.stdout
 
 

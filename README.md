@@ -115,9 +115,21 @@ Run a checkpoint on a photo. The annotated image is written under `runs/predict/
 python -m signs predict --weights runs/detect/yolov8n/weights/best.pt --source path/to/photo.jpg
 ```
 
+## Starter training run
+
+The Mapillary download is about 42 GB and the site asks you to log in before it will send the files. To start the same training loop before that archive is unpacked, draw a small set of speed limit, stop, and yield signs. The files use Mapillary label strings and the train/val folder layout, so convert and train do not change.
+
+```
+python -m signs starter --out data/starter --train-images 80 --val-images 20
+python -m signs convert --mtsd data/starter --out data/starter_yolo
+python -m signs train --data data/starter_yolo/data.yaml --model yolov8n.pt --epochs 20 --imgsz 320 --batch 4 --device cpu --workers 2 --name yolov8n_starter
+```
+
+These photos are drawn. They are not MTSD, and a score from this run is not the result on the 52,000 image set. When `data/mtsd` is unpacked, use the convert and train commands in the section above.
+
 ## Tests
 
-The tests check label mapping, the MTSD to YOLO conversion, and the precision and recall match. They do not download MTSD and they do not train a model.
+The tests check label mapping, the MTSD to YOLO conversion, the starter set, and the precision and recall match. They do not download MTSD and they do not train a model.
 
 ```
 pytest

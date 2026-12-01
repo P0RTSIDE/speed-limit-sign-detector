@@ -9,6 +9,7 @@ from signs.compare import add_parser as add_compare
 from signs.convert import add_parser as add_convert
 from signs.evaluate import add_parser as add_evaluate
 from signs.predict import add_parser as add_predict
+from signs.starter import add_parser as add_starter
 from signs.train import add_parser as add_train
 
 
@@ -19,6 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
     add_convert(sub)
+    add_starter(sub)
     add_train(sub)
     add_evaluate(sub)
     add_compare(sub)
