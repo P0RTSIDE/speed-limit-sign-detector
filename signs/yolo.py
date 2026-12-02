@@ -95,32 +95,43 @@ def predict_dets(
 
     yolo = YOLO(str(weights))
     names = {int(index): str(label) for index, label in dict(yolo.names).items()}
-    kwargs = dict(source=[str(path) for path in images], stream=True, imgsz=imgsz, conf=conf, verbose=False)
-    if device:
-        kwargs["device"] = device
     found: dict[str, list[Det]] = {str(path.resolve()): [] for path in images}
-    for result in yolo.predict(**kwargs):
-        height, width = result.orig_shape
-        dets: list[Det] = []
-        boxes = result.boxes
-        if boxes is not None and len(boxes) > 0:
-            xyxy = boxes.xyxy.tolist()
-            classes = boxes.cls.tolist()
-            confs = boxes.conf.tolist()
-            for box, class_id, score in zip(xyxy, classes, confs):
-                raw = names.get(int(class_id), str(int(class_id)))
-                mapped = resolve_predicted_name(raw, class_to_id)
-                if mapped is None:
-                    continue
-                x1, y1, x2, y2 = box
-                dets.append(
-                    Det(
-                        class_id=mapped,
-                        conf=float(score),
-                        box=(x1 / width, y1 / height, x2 / width, y2 / height),
+    # Street photos are large. Predicting the whole list at once decodes every
+    # image up front and can exhaust memory, so run a short batch at a time.
+    step = 16
+    for start in range(0, len(images), step):
+        chunk = images[start : start + step]
+        kwargs = dict(
+            source=[str(path) for path in chunk],
+            stream=True,
+            imgsz=imgsz,
+            conf=conf,
+            verbose=False,
+        )
+        if device:
+            kwargs["device"] = device
+        for result in yolo.predict(**kwargs):
+            height, width = result.orig_shape
+            dets: list[Det] = []
+            boxes = result.boxes
+            if boxes is not None and len(boxes) > 0:
+                xyxy = boxes.xyxy.tolist()
+                classes = boxes.cls.tolist()
+                confs = boxes.conf.tolist()
+                for box, class_id, score in zip(xyxy, classes, confs):
+                    raw = names.get(int(class_id), str(int(class_id)))
+                    mapped = resolve_predicted_name(raw, class_to_id)
+                    if mapped is None:
+                        continue
+                    x1, y1, x2, y2 = box
+                    dets.append(
+                        Det(
+                            class_id=mapped,
+                            conf=float(score),
+                            box=(x1 / width, y1 / height, x2 / width, y2 / height),
+                        )
                     )
-                )
-        found[str(Path(result.path).resolve())] = dets
+            found[str(Path(result.path).resolve())] = dets
     return found
 
 
