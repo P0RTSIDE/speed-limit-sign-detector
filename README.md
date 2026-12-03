@@ -66,10 +66,9 @@ When region metadata was provided, recall is also reported per region, to see wh
 
 ## Comparisons
 
-The two comparisons from the project plan:
+The baseline is COCO YOLOv8n with no fine tuning, the same `yolov8n.pt` file training starts from. COCO includes a stop sign class and a traffic light class. It does not include speed limits, so it cannot read a limit. Both models are scored at the same operating point. Speed limit recall for this baseline is zero because those classes are not in its vocabulary. mAP is left blank for the baseline, because its class head is not our class list, and the two mAP numbers would not mean the same thing.
 
-1. COCO YOLOv8n with no fine tuning, using the same `yolov8n.pt` file training starts from. COCO includes a stop sign class and a traffic light class. It does not include speed limits, so it cannot read a limit. We score it at the same operating point. Speed limit recall for this baseline is zero because those classes are not in its vocabulary. mAP is left blank for the baseline, because its class head is not our class list, and the two mAP numbers would not mean the same thing.
-2. Fine tuned yolov8n against fine tuned yolov8s, to see whether the larger model is worth the extra training time.
+The larger YOLOv8s checkpoint can be trained with the command below. This repository reports the nano run. The small model was not trained for these numbers.
 
 ## Setup
 
@@ -98,7 +97,7 @@ python -m signs train --data data/yolo/data.yaml --model yolov8n.pt --epochs 50 
 python -m signs train --data data/yolo/data.yaml --model yolov8s.pt --epochs 50 --imgsz 640 --batch 8 --name yolov8s
 ```
 
-`--device` defaults to whatever Ultralytics finds. Pass `--device cpu` to force CPU, or `--device 0` for the first GPU.
+`--device` defaults to whatever Ultralytics finds. Pass `--device cpu` to force CPU, or `--device 0` for the first GPU. The reported run used `--batch 8 --device cpu` on yolov8n, because that machine had no GPU.
 
 Evaluate one checkpoint, then compare the baseline with both fine tuned models:
 
@@ -127,6 +126,27 @@ python -m signs train --data data/starter_yolo/data.yaml --model yolov8n.pt --ep
 
 These photos are drawn. They are not MTSD, and a score from this run is not the result on the 52,000 image set. When `data/mtsd` is unpacked, use the convert and train commands in the section above.
 
+## Results
+
+These scores use Mapillary's own train and val lists. Convert kept 4,000 of the 36,588 training images and 800 of the 5,319 validation images, seed 42. The test list was not scored.
+
+That conversion kept 14,963 boxes. 13,648 of them are `other_sign`. It dropped 7,532 ambiguous boxes, 799 dummy boxes, and 199 out of frame boxes. Occluded signs were kept.
+
+The reported model is `yolov8n.pt` fine tuned for 50 epochs, image size 640, batch 8, on CPU. Ultralytics selected AdamW. The run took 12.3 hours. The saved best checkpoint is epoch 42, chosen by mAP50-95.
+
+The validation set has 800 images and 2,479 boxes. The operating point is confidence 0.25 and IoU 0.5. A box counts only when the class matches. mAP is Ultralytics validation on the fine tuned checkpoint.
+
+| Model | Precision | Recall | F1 | Speed limit recall | Stop recall | mAP50 | mAP50-95 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| COCO YOLOv8n, no fine tuning | 0.235 | 0.003 | 0.006 | 0.000 | 0.242 |  |  |
+| Fine tuned YOLOv8n | 0.598 | 0.474 | 0.529 | 0.016 | 0.273 | 0.156 | 0.121 |
+
+At that operating point the fine tuned model is mostly finding `other_sign`: 1,155 of 2,273. Speed limit recall is 2 of 122 boxes, one `speed_30` and one `speed_60`. Stop is 9 of 33, against 8 of 33 for the COCO model. Yield is 9 of 49. The COCO model has no yield class and no speed limit classes, so those recalls are zero.
+
+During training, the best mAP50-95 was 0.120 at epoch 42, with mAP50 0.156. The highest mAP50 was 0.158 at epoch 27.
+
+No country file came with this download, so there is no per country table. Class counts and the epoch log are in `results/`.
+
 ## Tests
 
 The tests check label mapping, the MTSD to YOLO conversion, the starter set, and the precision and recall match. They do not download MTSD and they do not train a model.
@@ -137,7 +157,7 @@ pytest
 
 ## Layout
 
-`signs/` holds conversion, training, evaluation, and inference. `tests/` holds the checks above. Training runs go to `runs/` and score tables go to `reports/`. The dataset, the runs, and the reports are local and are not part of the repository.
+`signs/` holds conversion, training, evaluation, and inference. `tests/` holds the checks above. `results/` holds the validation tables from the reported run. Training runs go to `runs/` and fresh score tables go to `reports/`. The dataset, the weight files, and those local run folders are not part of the repository.
 
 ## Reference
 
