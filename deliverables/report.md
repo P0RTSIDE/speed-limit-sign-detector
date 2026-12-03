@@ -2,13 +2,13 @@
 
 Aiden Xie, Maitreya Das, Sol Abrian
 
-## 1. Introduction
+## 2. Introduction
 
 Driver assistance systems usually take the speed limit from a map. Maps go out of date when a city changes a limit or a road closes. A camera can read the sign the driver sees and can warn the driver, slow the car, or send a correction back to the map.
 
 The hard part is the sign itself. It may be small, far away, partly blocked, or hard to read in bad weather, and the artwork changes from country to country. This project trains a detector that finds traffic signs in a street photo and reads the speed limit printed on them.
 
-## 2. Related Work
+## 3. Related Work
 
 Traffic sign recognition has often been studied on cropped signs. The German Traffic Sign Recognition Benchmark is a classification contest: the sign is already cut out of the photo, and the task is to name it [1]. Detection in a full street photo is a different problem. The Tsinghua-Tencent 100K dataset pairs full scenes with sign boxes and was built to study small signs in the wild [2].
 
@@ -16,7 +16,7 @@ The Mapillary Traffic Sign Dataset is the source we train on. It labels signs in
 
 The detector is YOLOv8, from the YOLO line of one stage detectors [4, 5]. A one stage model looks at the image once and returns a box and a class for every object. We start from weights trained on COCO, a general object dataset that includes a stop sign class and does not include speed limits [6]. Those weights already respond to edges and simple shapes, so fine tuning can spend its time on signs.
 
-## 3. Method
+## 4. Method
 
 Each maximum speed limit is its own class, from speed_5 through speed_130 in steps of 5. End of speed limit and minimum speed are separate classes. Stop and yield stay separate. Every other sign is other_sign. A prediction of 40 on a sign that says 50 is a miss.
 
@@ -24,7 +24,7 @@ Mapillary stores one JSON file per image, with pixel boxes. Our conversion write
 
 Training fine tunes the COCO YOLOv8n checkpoint. The loss is the default YOLOv8 loss. The box term penalizes a predicted box that does not sit on the labeled box, including a term on the box edges. The class term penalizes a wrong class. YOLOv8 does not use a separate objectness score the way earlier YOLO versions did. The class head decides both whether a location is a sign and which sign it is. We did not add a custom loss. The network itself is the Ultralytics implementation [5]. The code we wrote is the label conversion, the class list, and the scoring.
 
-## 4. Experiments and Results
+## 5. Experiments and Results
 
 We use the fully annotated Mapillary release and Mapillary's own split: 36,588 training images, 5,319 validation images, and 10,543 test images. The reported run keeps 4,000 training images and 800 validation images after a shuffle with seed 42. The test list was not scored. No country file was in the download, so results are not broken out by country.
 
@@ -43,7 +43,7 @@ Fine tuning raises precision from 0.235 to 0.598 and recall from 0.003 to 0.474.
 
 The low speed recall follows from the training mix. About 91 percent of kept boxes are other_sign, many limits have only a handful of validation examples, and the subset is about one ninth of the official training list. mAP50 of 0.156 says the same thing: the model finds signs more often than the COCO baseline, and it does not yet read the number reliably.
 
-## 5. Team Member Contributions
+## 6. Team Member Contributions
 
 Aiden Xie:
 
