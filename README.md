@@ -163,6 +163,14 @@ At that operating point YOLOv8s is mostly finding `other_sign`: 1,242 of 2,309. 
 
 `results/per_class_comparison.csv` lines up each class for the published nano run, the COCO baseline on this conversion, and YOLOv8s. The supports differ because the conversions are not the same images. Published COCO class counts stay in `results/per_class_coco.csv`. The YOLOv8s class counts are in `results/per_class_yolov8s.csv`, and the epoch log is in `results/training_yolov8s.csv`.
 
+![Validation scores for COCO, the published nano run, and YOLOv8s](deliverables/figures/coco_nano_yolov8s.png)
+
+![Recall by sign type for COCO and YOLOv8s on this conversion](deliverables/figures/recall_by_type_yolov8s.png)
+
+![YOLOv8s validation mAP by epoch](deliverables/figures/training_map_yolov8s.png)
+
+![Share of YOLOv8s training boxes that are other signs](deliverables/figures/training_mix_yolov8s.png)
+
 No country file came with the download used for the published nano run, so there is no per country table for that run. Class counts and the epoch logs are in `results/`.
 
 ## Tests
