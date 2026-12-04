@@ -68,7 +68,7 @@ When region metadata was provided, recall is also reported per region, to see wh
 
 The baseline is COCO YOLOv8n with no fine tuning, the same `yolov8n.pt` file training starts from. COCO includes a stop sign class and a traffic light class. It does not include speed limits, so it cannot read a limit. Both models are scored at the same operating point. Speed limit recall for this baseline is zero because those classes are not in its vocabulary. mAP is left blank for the baseline, because its class head is not our class list, and the two mAP numbers would not mean the same thing.
 
-The larger YOLOv8s checkpoint can be trained with the command below. This repository reports the nano run. The small model was not trained for these numbers.
+The larger YOLOv8s checkpoint can be trained with the command below. This repository reports the nano run and a YOLOv8s run trained on a GPU. The YOLOv8s scores are a separate comparison, and the nano numbers stay as published.
 
 ## Setup
 
@@ -97,7 +97,7 @@ python -m signs train --data data/yolo/data.yaml --model yolov8n.pt --epochs 50 
 python -m signs train --data data/yolo/data.yaml --model yolov8s.pt --epochs 50 --imgsz 640 --batch 8 --name yolov8s
 ```
 
-`--device` defaults to whatever Ultralytics finds. Pass `--device cpu` to force CPU, or `--device 0` for the first GPU. The reported run used `--batch 8 --device cpu` on yolov8n, because that machine had no GPU.
+`--device` defaults to whatever Ultralytics finds. Pass `--device cpu` to force CPU, or `--device 0` for the first GPU. The reported nano run used `--batch 8 --device cpu`, because that machine had no GPU. The YOLOv8s run used `--batch 8 --device 0`.
 
 Evaluate one checkpoint, then compare the baseline with both fine tuned models:
 
@@ -145,7 +145,25 @@ At that operating point the fine tuned model is mostly finding `other_sign`: 1,1
 
 During training, the best mAP50-95 was 0.120 at epoch 42, with mAP50 0.156. The highest mAP50 was 0.158 at epoch 27.
 
-No country file came with this download, so there is no per country table. Class counts and the epoch log are in `results/`.
+The YOLOv8s run is a separate comparison on a GPU. The published nano row stays in the table above. Those weights were not on this machine, so nano was not scored on this conversion.
+
+This run's conversion kept 4,000 training images and 800 validation images. It kept 15,186 boxes. 13,913 of them are `other_sign`. It dropped 7,603 ambiguous boxes, 657 dummy boxes, and 150 out of frame boxes.
+
+YOLOv8s was fine tuned for 50 epochs, image size 640, batch 8, on an RTX 4060, with 4 workers and seed 42. All 50 epochs finished. The logged training time was 41 minutes. Ultralytics saved the best checkpoint at epoch 30, chosen by mAP50-95. In the training log that epoch is mAP50 0.170 and mAP50-95 0.121. Epoch 50 was lower, at mAP50 0.128 and mAP50-95 0.096.
+
+This conversion's validation set has 800 images and 2,498 boxes. The operating point is the same: confidence 0.25 and IoU 0.5. The nano row below is the published score. The COCO row is a new score on this conversion. mAP is blank for COCO, because its class head is not our class list. The YOLOv8s mAP in the table is a fresh Ultralytics validation of the saved checkpoint.
+
+| Model | Precision | Recall | F1 | Speed limit recall | Stop recall | mAP50 | mAP50-95 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| COCO YOLOv8n, no fine tuning, this conversion | 0.235 | 0.003 | 0.006 | 0.000 | 0.364 |  |  |
+| Fine tuned YOLOv8n, published | 0.598 | 0.474 | 0.529 | 0.016 | 0.273 | 0.156 | 0.121 |
+| Fine tuned YOLOv8s | 0.633 | 0.510 | 0.565 | 0.065 | 0.409 | 0.170 | 0.127 |
+
+At that operating point YOLOv8s is mostly finding `other_sign`: 1,242 of 2,309. Speed limit recall is 8 of 123 boxes: one `speed_20`, two `speed_30`, one `speed_35`, and four `speed_40`. Stop is 9 of 22, against 8 of 22 for the COCO model on this conversion. Yield is 16 of 42. The COCO model has no yield class and no speed limit classes, so those recalls are zero. The published nano stop count, 9 of 33, comes from the other conversion.
+
+`results/per_class_comparison.csv` lines up each class for the published nano run, the COCO baseline on this conversion, and YOLOv8s. The supports differ because the conversions are not the same images. Published COCO class counts stay in `results/per_class_coco.csv`. The YOLOv8s class counts are in `results/per_class_yolov8s.csv`, and the epoch log is in `results/training_yolov8s.csv`.
+
+No country file came with the download used for the published nano run, so there is no per country table for that run. Class counts and the epoch logs are in `results/`.
 
 ## Tests
 
@@ -157,7 +175,7 @@ pytest
 
 ## Layout
 
-`signs/` holds conversion, training, evaluation, and inference. `tests/` holds the checks above. `results/` holds the validation tables from the reported run. Training runs go to `runs/` and fresh score tables go to `reports/`. The dataset, the weight files, and those local run folders are not part of the repository.
+`signs/` holds conversion, training, evaluation, and inference. `tests/` holds the checks above. `results/` holds the validation tables from the reported runs. Training runs go to `runs/` and fresh score tables go to `reports/`. The dataset, the weight files, and those local run folders are not part of the repository.
 
 ## Reference
 
